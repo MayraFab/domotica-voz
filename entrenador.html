@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrenador de comandos de voz · Lab 09</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #F6F0E7;
+            --card: #fff;
+            --line: #EADFD2;
+            --txt: #3A2E2F;
+            --muted: #8E7B78;
+            --pink: #F5C2CB;
+            --pink-2: #EFA9B6;
+            --ink: #C25A72;
+            --ok: #2FBF7A;
+            --amber: #E59A0B;
+            --red: #E5394B;
+            --mono: "JetBrains Mono", monospace;
+            --sans: "Space Grotesk", system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--sans);
+            color: var(--txt);
+            padding: 28px 20px 40px;
+            min-height: 100vh;
+            background: var(--bg) radial-gradient(#e6d9c9 1px, transparent 1px) 0 0 / 18px 18px;
+        }
+
+        .app {
+            max-width: 1040px;
+            margin: 0 auto;
+        }
+
+        .tag {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: .12em;
+            color: var(--ink);
+            border: 1px solid var(--pink-2);
+            background: #fff;
+            padding: 3px 11px;
+            border-radius: 99px;
+        }
+
+        h1 {
+            font-size: clamp(28px, 4vw, 40px);
+            letter-spacing: -.02em;
+            margin: 12px 0 4px;
+        }
+
+        h1 span {
+            font-family: var(--mono);
+            font-weight: 500;
+            color: var(--ink);
+        }
+
+        .sub {
+            color: var(--muted);
+            font-size: 14px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 2px 12px rgba(120, 80, 70, .06);
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 17px;
+            margin-bottom: 12px;
+        }
+
+        .step b {
+            font-family: var(--mono);
+            font-size: 12px;
+            background: var(--pink);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin: 14px 0 18px;
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        button {
+            font-family: var(--mono);
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 9px 14px;
+            border-radius: 9px;
+            cursor: pointer;
+            border: 1px solid var(--pink-2);
+            background: var(--pink);
+            color: var(--txt);
+            transition: filter .15s, transform .05s;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(.96);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        button.ghost {
+            background: #fff;
+            border-color: var(--line);
+        }
+
+        button.dark {
+            background: var(--txt);
+            color: #fff;
+            border-color: var(--txt);
+        }
+
+        .status {
+            font-family: var(--mono);
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .status.ok {
+            color: var(--ok);
+        }
+
+        .status.err {
+            color: var(--red);
+        }
+
+        /* tarjetas de clase */
+        .cls {
+            border-top: 4px solid var(--c);
+        }
+
+        .cls h3 {
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .cls h3 small {
+            font-family: var(--mono);
+            font-size: 10.5px;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .count {
+            font-family: var(--mono);
+            font-size: 30px;
+            font-weight: 600;
+            margin: 8px 0 2px;
+        }
+
+        .meta {
+            height: 6px;
+            background: #F1E8DF;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .meta i {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: var(--c);
+            transition: width .2s;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            min-height: 32px;
+        }
+
+        .cls .row button {
+            flex: 1;
+            padding: 8px 6px;
+            font-size: 11.5px;
+        }
+
+        .spec {
+            width: 100%;
+            height: 54px;
+            margin-top: 10px;
+            border-radius: 6px;
+            background: #F8F2EA;
+            display: block;
+        }
+
+        .rec-dot {
+            display: none;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--red);
+            animation: blink .6s infinite;
+        }
+
+        .cls.recording .rec-dot {
+            display: inline-block;
+        }
+
+        .cls.recording {
+            box-shadow: 0 0 0 3px var(--pink);
+        }
+
+        /* entrenamiento */
+        .train-bar {
+            height: 10px;
+            background: #F1E8DF;
+            border-radius: 99px;
+            overflow: hidden;
+            margin: 10px 0 6px;
+        }
+
+        .train-bar i {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: var(--ink);
+            transition: width .2s;
+        }
+
+        canvas#curva {
+            width: 100%;
+            height: 130px;
+            background: #FBF7F1;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            margin-top: 8px;
+        }
+
+        .kv {
+            display: flex;
+            gap: 18px;
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .kv b {
+            color: var(--txt);
+        }
+
+        input[type=number] {
+            width: 70px;
+            font-family: var(--mono);
+            padding: 7px 8px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+
+        /* prueba */
+        .prob {
+            margin-bottom: 9px;
+        }
+
+        .prob div:first-child {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13.5px;
+            margin-bottom: 4px;
+        }
+
+        .prob div:first-child span:last-child {
+            font-family: var(--mono);
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .bar {
+            height: 8px;
+            background: #F1E8DF;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: var(--c);
+            transition: width .12s;
+        }
+
+        .big {
+            font-size: 26px;
+            font-weight: 700;
+            margin: 6px 0 12px;
+            color: var(--ink);
+            min-height: 34px;
+        }
+
+        ol.tips {
+            font-size: 13px;
+            color: var(--muted);
+            padding-left: 18px;
+            line-height: 1.7;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: .2;
+            }
+        }
+
+        @media (max-width: 860px) {
+            .grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .grid2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <span class="tag">LAB 09 · ENTRENADOR DE AUDIO</span>
+        <h1>Entrenador de comandos de voz <span>/ speech-commands</span></h1>
+        <p class="sub">Alternativa a Teachable Machine (Audio): graba, entrena y exporta <b>model.json · weights.bin ·
+                metadata.json</b> con el mismo formato, listo para <code>my_audio_model/</code>.</p>
+
+        <!-- 1. Modelo base -->
+        <div class="card">
+            <div class="step"><b>01</b>Cargar el modelo base y permitir el micrófono</div>
+            <div class="row">
+                <button id="btnBase" onclick="cargarBase()">▶ Cargar modelo base</button>
+                <span class="status" id="stBase">El modelo base (BROWSER_FFT de Google) se descarga una sola vez.</span>
+            </div>
+        </div>
+
+        <!-- 2. Muestras -->
+        <div class="step" style="margin-top:22px"><b>02</b>Grabar muestras (1 segundo cada una)</div>
+        <div class="grid" id="clases"></div>
+        <div class="row" style="margin-bottom:22px">
+            <button class="ghost" id="btnGuardarDs" onclick="guardarMuestras()" disabled>💾 Guardar muestras
+                (.bin)</button>
+            <label class="ghost"
+                style="font-family:var(--mono);font-size:12.5px;font-weight:600;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer">
+                📂 Cargar muestras <input type="file" id="fileDs" accept=".bin" hidden onchange="cargarMuestras(event)">
+            </label>
+            <span class="status" id="stDs">Guarda tus grabaciones para no perderlas si recargas la página.</span>
+        </div>
+
+        <div class="grid2">
+            <!-- 3. Entrenar -->
+            <div class="card">
+                <div class="step"><b>03</b>Entrenar</div>
+                <div class="row">
+                    <span class="status">Épocas</span><input type="number" id="epocas" value="50" min="10" max="200">
+                    <button id="btnEntrenar" onclick="entrenar()" disabled>⚙ Entrenar modelo</button>
+                </div>
+                <div class="train-bar"><i id="trainBar"></i></div>
+                <div class="kv"><span>época <b id="kvEp">0/0</b></span><span>precisión <b
+                            id="kvAcc">--</b></span><span>val. <b id="kvVal">--</b></span><span>pérdida <b
+                            id="kvLoss">--</b></span></div>
+                <canvas id="curva" width="900" height="260"></canvas>
+                <p class="status" id="stTrain" style="margin-top:8px">Necesitas al menos 8 muestras por clase
+                    (recomendado: 20 de ruido y 15 por palabra).</p>
+            </div>
+
+            <!-- 4. Probar y exportar -->
+            <div class="card">
+                <div class="step"><b>04</b>Probar y exportar</div>
+                <div class="row">
+                    <button id="btnProbar" onclick="probar()" disabled>🎙 Probar en vivo</button>
+                    <button class="dark" id="btnExportar" onclick="exportar()" disabled>⬇ Exportar modelo</button>
+                </div>
+                <div class="big" id="detectado"></div>
+                <div id="probs"></div>
+                <p class="status" id="stExp" style="margin-top:10px">Se descargarán 3 archivos. Si Chrome pregunta,
+                    permite «descargas múltiples».</p>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+            <div class="step"><b>✓</b>Consejos para un buen modelo</div>
+            <ol class="tips">
+                <li><b>Ruido de fondo primero</b>: 20 s del ambiente real (tecleo suave, respiración, ventilador). Es lo
+                    que evita falsos comandos.</li>
+                <li>Di cada palabra <b>una sola vez por grabación</b>, justo cuando aparece el punto rojo, variando
+                    tono, volumen y distancia.</li>
+                <li>Usa el <b>mismo micrófono y lugar</b> donde vas a probar el panel. Graba en un ambiente
+                    relativamente silencioso.</li>
+                <li>Si una palabra se confunde con otra, añade 5–10 muestras más de ambas y vuelve a entrenar.</li>
+            </ol>
+        </div>
+    </main>
+
+    <!-- Mismas versiones que la guía -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"></script>
+    <script>
+        // ===== Clases del laboratorio (la etiqueta del ruido debe ser exactamente _background_noise_) =====
+        const CLASES = [
+            { id: "_background_noise_", nombre: "Ruido de fondo", color: "#B7A99A", min: 20, hint: "Silencio del ambiente, tecleo leve o respiración." },
+            { id: "Encender", nombre: "Encender", color: "#E5B93B", min: 15, hint: "Di «Encender» claro, variando tono y distancia." },
+            { id: "Apagar", nombre: "Apagar", color: "#7C8DB5", min: 15, hint: "Di «Apagar» con ligeras variaciones de entonación." },
+            { id: "Alerta", nombre: "Alerta", color: "#E5394B", min: 15, hint: "Di «Alerta» (o un aplauso doble)." }
+        ];
+        const MIN_PARA_ENTRENAR = 8;
+
+        let base = null, transfer = null, ocupado = false, entrenado = false, escuchando = false;
+        const $ = (id) => document.getElementById(id);
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const conteo = () => { try { return transfer ? transfer.countExamples() : {}; } catch (e) { return {}; } };  // lanza error si aún no hay muestras
+
+        // ===== UI de clases =====
+        $("clases").innerHTML = CLASES.map((c, i) => `
+    <div class="card cls" id="cls-${i}" style="--c:${c.color}">
+      <h3>${c.nombre} <span class="rec-dot"></span><small>mín. ${c.min}</small></h3>
+      <div class="count" id="cnt-${i}">0</div>
+      <div class="meta"><i id="met-${i}"></i></div>
+      <p class="hint">${c.hint}</p>
+      <div class="row">
+        ${i === 0
+                ? `<button onclick="grabar(${i}, 20)" disabled class="bt">● Grabar 20 s</button>`
+                : `<button onclick="grabar(${i}, 1)" disabled class="bt">● ×1</button><button onclick="grabar(${i}, 5)" disabled class="bt">● ×5</button>`}
+        <button class="ghost bt" onclick="borrarUltima(${i})" disabled title="Borrar la última muestra">↶</button>
+      </div>
+      <canvas class="spec" id="spec-${i}" width="300" height="80"></canvas>
+    </div>`).join("");
+
+        function habilitar() {
+            document.querySelectorAll(".bt").forEach((b) => (b.disabled = !transfer || ocupado || escuchando));
+            const n = conteo();
+            const listo = CLASES.every((c) => (n[c.id] || 0) >= MIN_PARA_ENTRENAR);
+            $("btnEntrenar").disabled = !listo || ocupado || escuchando;
+            $("btnProbar").disabled = !entrenado || ocupado;
+            $("btnExportar").disabled = !entrenado || ocupado || escuchando;
+            $("btnGuardarDs").disabled = !transfer || ocupado || !Object.keys(n).length;
+        }
+
+        function actualizarConteos() {
+            const n = conteo();
+            CLASES.forEach((c, i) => {
+                const k = n[c.id] || 0;
+                $(`cnt-${i}`).textContent = k;
+                $(`met-${i}`).style.width = `${Math.min(k / c.min, 1) * 100}%`;
+            });
+            habilitar();
+        }
+
+        // ===== 1. Modelo base =====
+        async function cargarBase() {
+            $("btnBase").disabled = true;
+            $("stBase").className = "status";
+            $("stBase").textContent = "Descargando modelo base…";
+            try {
+                base = speechCommands.create("BROWSER_FFT");
+                await base.ensureModelLoaded();
+                transfer = base.createTransfer("domotica-voz");
+                $("stBase").className = "status ok";
+                $("stBase").textContent = `✓ Modelo base listo (tfjs ${tf.version.tfjs} · backend ${tf.getBackend()}). Ya puedes grabar.`;
+                $("btnBase").textContent = "✓ Modelo base cargado";
+                actualizarConteos();
+            } catch (err) {
+                console.error(err);
+                $("btnBase").disabled = false;
+                $("stBase").className = "status err";
+                $("stBase").textContent = "Error al cargar. Abre la página con Live Server (http://) y revisa tu conexión.";
+            }
+        }
+
+        // ===== 2. Grabar =====
+        async function grabar(i, veces) {
+            if (ocupado) return;
+            ocupado = true; habilitar();
+            const c = CLASES[i];
+            const card = $(`cls-${i}`);
+            card.classList.add("recording");
+            try {
+                for (let k = 0; k < veces; k++) {
+                    if (i > 0) await sleep(350);          // pausa para decir la palabra en cada toma
+                    const spec = await transfer.collectExample(c.id);
+                    dibujarEspectrograma($(`spec-${i}`), spec);
+                    actualizarConteos();
+                }
+                entrenado = false;
+            } catch (err) {
+                console.error(err);
+                alert("No se pudo grabar: concede el permiso del micrófono.");
+            }
+            card.classList.remove("recording");
+            ocupado = false; actualizarConteos();
+        }
+
+        function borrarUltima(i) {
+            const ej = transfer.getExamples(CLASES[i].id);
+            if (ej.length) transfer.removeExample(ej[ej.length - 1].uid);
+            entrenado = false;
+            actualizarConteos();
+        }
+
+        function dibujarEspectrograma(cv, spec) {
+            const ctx = cv.getContext("2d");
+            const f = spec.frameSize, frames = spec.data.length / f;
+            let min = Infinity, max = -Infinity;
+            for (const v of spec.data) { if (isFinite(v)) { if (v < min) min = v; if (v > max) max = v; } }
+            const w = cv.width / frames, h = cv.height / f;
+            for (let t = 0; t < frames; t++) {
+                for (let y = 0; y < f; y++) {
+                    const v = (spec.data[t * f + y] - min) / (max - min || 1);
+                    ctx.fillStyle = `rgba(194, 90, 114, ${Math.pow(v, 2.2).toFixed(3)})`;
+                    ctx.clearRect(t * w, cv.height - (y + 1) * h, w + 0.5, h + 0.5);
+                    ctx.fillRect(t * w, cv.height - (y + 1) * h, w + 0.5, h + 0.5);
+                }
+            }
+        }
+
+        // ===== Guardar / cargar muestras =====
+        function descargar(blob, nombre) {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = nombre;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        }
+
+        function guardarMuestras() {
+            descargar(new Blob([transfer.serializeExamples()]), "muestras_audio_lab09.bin");
+            $("stDs").className = "status ok";
+            $("stDs").textContent = "✓ Muestras guardadas en muestras_audio_lab09.bin";
+        }
+
+        async function cargarMuestras(ev) {
+            const file = ev.target.files[0];
+            if (!file) return;
+            if (!transfer) { alert("Primero carga el modelo base (paso 01)."); return; }
+            transfer.loadExamples(await file.arrayBuffer(), true);
+            entrenado = false;
+            actualizarConteos();
+            $("stDs").className = "status ok";
+            $("stDs").textContent = `✓ Muestras cargadas desde ${file.name}`;
+        }
+
+        // ===== 3. Entrenar =====
+        const curva = { acc: [], val: [] };
+        async function entrenar() {
+            ocupado = true; habilitar();
+            const epocas = Math.max(10, Math.min(200, +$("epocas").value || 50));
+            curva.acc = []; curva.val = [];
+            $("stTrain").className = "status";
+            $("stTrain").textContent = "Entrenando… no cierres la pestaña.";
+            try {
+                await transfer.train({
+                    epochs: epocas,
+                    validationSplit: 0.25,
+                    augmentByMixingNoiseRatio: 0.5,     // mezcla ruido de fondo con las palabras → más robusto
+                    callback: {
+                        onEpochEnd: async (ep, logs) => {
+                            curva.acc.push(logs.acc); curva.val.push(logs.val_acc ?? null);
+                            $("trainBar").style.width = `${((ep + 1) / epocas) * 100}%`;
+                            $("kvEp").textContent = `${ep + 1}/${epocas}`;
+                            $("kvAcc").textContent = `${(logs.acc * 100).toFixed(1)}%`;
+                            $("kvVal").textContent = logs.val_acc != null ? `${(logs.val_acc * 100).toFixed(1)}%` : "--";
+                            $("kvLoss").textContent = logs.loss.toFixed(3);
+                            dibujarCurva();
+                        }
+                    }
+                });
+                entrenado = true;
+                $("stTrain").className = "status ok";
+                $("stTrain").textContent = `✓ Entrenamiento terminado · clases: ${transfer.wordLabels().join(", ")}`;
+            } catch (err) {
+                console.error(err);
+                $("stTrain").className = "status err";
+                $("stTrain").textContent = "Error al entrenar: " + err.message;
+            }
+            ocupado = false; habilitar();
+        }
+
+        function dibujarCurva() {
+            const cv = $("curva"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height, p = 24;
+            ctx.clearRect(0, 0, W, H);
+            ctx.strokeStyle = "#EADFD2"; ctx.lineWidth = 1;
+            [0, .5, 1].forEach((v) => { const y = H - p - v * (H - 2 * p); ctx.beginPath(); ctx.moveTo(p, y); ctx.lineTo(W - p, y); ctx.stroke(); });
+            ctx.fillStyle = "#8E7B78"; ctx.font = "18px JetBrains Mono";
+            ctx.fillText("100%", 2, p + 4); ctx.fillText("0%", 2, H - p + 4);
+            const linea = (arr, color) => {
+                const pts = arr.map((v, i) => [p + 40 + (i / Math.max(arr.length - 1, 1)) * (W - 2 * p - 40), H - p - (v ?? 0) * (H - 2 * p)]);
+                ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+                pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+            };
+            linea(curva.acc, "#C25A72");
+            if (curva.val.some((v) => v != null)) linea(curva.val, "#2FBF7A");
+            ctx.fillStyle = "#C25A72"; ctx.fillText("● entrenamiento", W - 380, 22);
+            ctx.fillStyle = "#2FBF7A"; ctx.fillText("● validación", W - 180, 22);
+        }
+
+        // ===== 4. Probar =====
+        async function probar() {
+            if (escuchando) {
+                await transfer.stopListening();
+                escuchando = false;
+                $("btnProbar").textContent = "🎙 Probar en vivo";
+                $("detectado").textContent = "";
+                habilitar();
+                return;
+            }
+            const labels = transfer.wordLabels();
+            $("probs").innerHTML = labels.map((l, i) => {
+                const c = CLASES.find((x) => x.id === l) || { nombre: l, color: "#999" };
+                return `<div class="prob" style="--c:${c.color}"><div><span>${c.nombre}</span><span id="pp-${i}">0%</span></div><div class="bar"><i id="pbar-${i}"></i></div></div>`;
+            }).join("");
+            escuchando = true;
+            $("btnProbar").textContent = "■ Detener prueba";
+            habilitar();
+            await transfer.listen(async (res) => {
+                let top = 0;
+                res.scores.forEach((s, i) => {
+                    $(`pbar-${i}`).style.width = `${(s * 100).toFixed(1)}%`;
+                    $(`pp-${i}`).textContent = `${(s * 100).toFixed(1)}%`;
+                    if (s > res.scores[top]) top = i;
+                });
+                const l = labels[top];
+                $("detectado").textContent = l === "_background_noise_" ? "…" : `«${l}» ${(res.scores[top] * 100).toFixed(0)}%`;
+            }, { probabilityThreshold: 0.75, invokeCallbackOnNoiseAndUnknown: true, overlapFactor: 0.5 });
+        }
+
+        // ===== 4. Exportar en formato Teachable Machine =====
+        async function exportar() {
+            ocupado = true; habilitar();
+            try {
+                await transfer.save(tf.io.withSaveHandler(async (art) => {
+                    const modelJSON = {
+                        modelTopology: art.modelTopology,
+                        format: art.format, generatedBy: art.generatedBy, convertedBy: art.convertedBy,
+                        weightsManifest: [{ paths: ["./weights.bin"], weights: art.weightSpecs }]
+                    };
+                    descargar(new Blob([JSON.stringify(modelJSON)], { type: "application/json" }), "model.json");
+                    await sleep(600);
+                    descargar(new Blob([art.weightData], { type: "application/octet-stream" }), "weights.bin");
+                    return { modelArtifactsInfo: { dateSaved: new Date(), modelTopologyType: "JSON" } };
+                }));
+                await sleep(600);
+                const meta = Object.assign(transfer.getMetadata(), { modelName: "my_audio_model", timeStamp: new Date().toISOString() });
+                descargar(new Blob([JSON.stringify(meta, null, 2)], { type: "application/json" }), "metadata.json");
+                $("stExp").className = "status ok";
+                $("stExp").textContent = `✓ Exportado. Mueve model.json, weights.bin y metadata.json a la carpeta my_audio_model/ · clases: ${meta.wordLabels.join(", ")}`;
+            } catch (err) {
+                console.error(err);
+                $("stExp").className = "status err";
+                $("stExp").textContent = "Error al exportar: " + err.message;
+            }
+            ocupado = false; habilitar();
+        }
+
+        addEventListener("beforeunload", (e) => {
+            if (Object.keys(conteo()).length && !entrenado) { e.preventDefault(); e.returnValue = ""; }
+        });
+    </script>
+</body>
+
+</html>
