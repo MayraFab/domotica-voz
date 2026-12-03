@@ -1,0 +1,11 @@
+{
+  "tfjsSpeechCommandsVersion": "0.4.0",
+  "modelName": "my_audio_model",
+  "timeStamp": "2026-12-03T02:14:33.566Z",
+  "wordLabels": [
+    "Alerta",
+    "Apagar",
+    "Encender",
+    "_background_noise_"
+  ]
+}
