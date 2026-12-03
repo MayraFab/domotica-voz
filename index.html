@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Domótica por Voz con TensorFlow.js · SENATI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #F6F0E7;
+            --card: #FFFFFF;
+            --soft: #FBF7F1;
+            --line: #EADFD2;
+            --txt: #3A2E2F;
+            --muted: #8E7B78;
+            --purple: #d5c2f5;
+            --purple-2: #bca9ef;
+            --ink: #C25A72;
+            --luz: #FFC94D;
+            --ok: #2FBF7A;
+            --red: #E5394B;
+            --mono: "JetBrains Mono", monospace;
+            --sans: "Space Grotesk", system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--sans);
+            color: var(--txt);
+            min-height: 100vh;
+            padding: 28px 20px 36px;
+            background: var(--bg) radial-gradient(#e6d9c9 1px, transparent 1px) 0 0 / 18px 18px;
+            transition: background-color .4s;
+        }
+
+        body.modo-alerta {
+            background-color: #FBE3E6;
+        }
+
+        .app {
+            max-width: 1060px;
+            margin: 0 auto;
+        }
+
+        /* ---------- Header ---------- */
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .tag {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: .12em;
+            color: var(--ink);
+            border: 1px solid var(--pink-2);
+            background: #fff;
+            padding: 3px 11px;
+            border-radius: 99px;
+        }
+
+        h1 {
+            font-size: clamp(30px, 4.6vw, 46px);
+            letter-spacing: -.025em;
+            line-height: 1.05;
+            margin-top: 12px;
+        }
+
+        h1 span {
+            color: var(--ink);
+        }
+
+        .sub {
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .mic-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            letter-spacing: .08em;
+            background: #fff;
+            border: 1px solid var(--line);
+            padding: 7px 13px;
+            border-radius: 99px;
+            white-space: nowrap;
+        }
+
+        .mic-pill i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #C9BCB0;
+        }
+
+        .mic-pill.on i {
+            background: var(--red);
+            animation: blink 1s infinite;
+        }
+
+        /* ---------- Layout ---------- */
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 18px;
+        }
+
+        .col {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 3px 16px rgba(120, 80, 70, .07);
+        }
+
+        .label {
+            font-family: var(--mono);
+            font-size: 10.5px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .label b {
+            color: var(--txt);
+            font-weight: 600;
+            letter-spacing: .04em;
+        }
+
+        /* ---------- Habitación / foco ---------- */
+        .room {
+            position: relative;
+            height: 404px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: linear-gradient(180deg, #2E2628 0%, #3A3033 100%);
+            transition: background .5s;
+        }
+
+        .room.on {
+            background: linear-gradient(180deg, #FFF6E2 0%, #FBEBD2 100%);
+        }
+
+        .room.alerta {
+            background: linear-gradient(180deg, #4A1E25 0%, #2E1418 100%);
+        }
+
+        .cable {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 2px;
+            height: 100px;
+            background: #8E7B78;
+            transform: translateX(-50%);
+        }
+
+        .foco {
+            position: absolute;
+            left: 50%;
+            top: 96px;
+            transform: translateX(-50%);
+            width: 120px;
+        }
+
+        .foco svg {
+            width: 100%;
+            display: block;
+            overflow: visible;
+        }
+
+        .foco .vidrio {
+            fill: #5A4E50;
+            transition: fill .4s;
+        }
+
+        .foco .filamento {
+            stroke: #7C6E70;
+            transition: stroke .4s;
+        }
+
+        .room.on .foco .vidrio {
+            fill: var(--luz);
+        }
+
+        .room.on .foco .filamento {
+            stroke: #E08A00;
+        }
+
+        .room.alerta .foco .vidrio {
+            fill: var(--red);
+        }
+
+        .room.alerta .foco .filamento {
+            stroke: #FFD5DA;
+        }
+
+        .halo {
+            position: absolute;
+            left: 50%;
+            top: 152px;
+            width: 380px;
+            height: 380px;
+            transform: translate(-50%, -50%) scale(.6);
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity .5s, transform .5s;
+            pointer-events: none;
+        }
+
+        .room.on .halo {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            background: radial-gradient(circle, rgba(255, 201, 77, .55) 0%, rgba(255, 201, 77, 0) 65%);
+        }
+
+        .room.alerta .halo {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            background: radial-gradient(circle, rgba(229, 57, 75, .6) 0%, rgba(229, 57, 75, 0) 65%);
+            animation: sirena .6s infinite;
+        }
+
+        .piso {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 64px;
+            background: rgba(0, 0, 0, .12);
+        }
+
+        .room.on .piso {
+            background: rgba(194, 150, 110, .18);
+        }
+
+        .estado {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+        }
+
+        .room.on .estado {
+            color: var(--txt);
+        }
+
+        .estado h2 {
+            font-size: 22px;
+            letter-spacing: -.01em;
+        }
+
+        .estado span {
+            font-family: var(--mono);
+            font-size: 11px;
+            opacity: .75;
+        }
+
+        .btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        button {
+            flex: 1;
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: .04em;
+            padding: 13px;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 1px solid var(--pink-2);
+            background: var(--pink);
+            color: var(--txt);
+            transition: filter .15s, transform .05s;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(.96);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        button.ghost {
+            background: #fff;
+            border-color: var(--line);
+        }
+
+        /* ---------- Dispositivos ---------- */
+        .devs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .dev {
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .dev .ico {
+            font-size: 20px;
+        }
+
+        .dev b {
+            display: block;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .dev small {
+            font-family: var(--mono);
+            font-size: 10.5px;
+            color: var(--muted);
+        }
+
+        .dev.on {
+            background: #FFF4DA;
+            border-color: #F3D48A;
+        }
+
+        .dev.alerta {
+            background: #FDE5E8;
+            border-color: #F2A9B2;
+        }
+
+        .dev .n {
+            font-family: var(--mono);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* ---------- Probabilidades ---------- */
+        .prob {
+            margin-bottom: 11px;
+        }
+
+        .prob:last-child {
+            margin-bottom: 0;
+        }
+
+        .prob>div:first-child {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .prob>div:first-child span:last-child {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .prob.lead>div:first-child span:last-child {
+            color: var(--txt);
+            font-weight: 600;
+        }
+
+        .bar {
+            height: 9px;
+            background: #F1E8DF;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            width: 0;
+            border-radius: 99px;
+            background: var(--c);
+            transition: width .15s;
+        }
+
+        /* ---------- Espectrograma en vivo ---------- */
+        canvas#espectro {
+            width: 100%;
+            height: 70px;
+            display: block;
+            border-radius: 10px;
+            background: var(--soft);
+            border: 1px solid var(--line);
+        }
+
+        /* ---------- Historial ---------- */
+        .hist {
+            grid-column: 1 / -1;
+        }
+
+        #historial {
+            font-family: var(--mono);
+            font-size: 12.5px;
+            line-height: 1.85;
+            max-height: 150px;
+            overflow-y: auto;
+            color: var(--muted);
+        }
+
+        #historial .vacio {
+            font-style: italic;
+        }
+
+        #historial div span.t {
+            color: #B9A9A0;
+            margin-right: 10px;
+        }
+
+        #historial .encender {
+            color: #B07A00;
+        }
+
+        #historial .apagar {
+            color: #5E6E96;
+        }
+
+        #historial .alerta {
+            color: var(--red);
+        }
+
+        footer {
+            text-align: center;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 22px;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: .2;
+            }
+        }
+
+        @keyframes sirena {
+            50% {
+                opacity: .35;
+            }
+        }
+
+        @media (max-width: 860px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <div class="top">
+            <div>
+                <span class="tag">LAB 09 · DOMÓTICA POR VOZ</span>
+                <h1>Panel de Domótica <span>por Voz</span></h1>
+                <p class="sub">Reconocimiento de comandos en el navegador · speech-commands + TensorFlow.js</p>
+            </div>
+            <div class="mic-pill" id="micPill"><i></i><span id="micTxt">MICRÓFONO APAGADO</span></div>
+        </div>
+
+        <section class="grid">
+            <!-- Habitación -->
+            <div class="card">
+                <div class="label"><span>Sala principal</span><b id="umbral">umbral 80 %</b></div>
+                <div class="room" id="room">
+                    <div class="halo"></div>
+                    <div class="cable"></div>
+                    <div class="foco">
+                        <svg viewBox="0 0 100 130">
+                            <rect x="34" y="0" width="32" height="22" rx="4" fill="#8E7B78" />
+                            <rect x="36" y="22" width="28" height="8" rx="2" fill="#A8968F" />
+                            <path class="vidrio"
+                                d="M50 30 C20 30 8 52 8 70 C8 88 24 98 30 108 L70 108 C76 98 92 88 92 70 C92 52 80 30 50 30Z" />
+                            <path class="filamento" d="M38 100 L40 74 Q45 62 50 74 Q55 62 60 74 L62 100" fill="none"
+                                stroke-width="3" stroke-linecap="round" />
+                            <rect x="32" y="108" width="36" height="12" rx="4" fill="#A8968F" />
+                        </svg>
+                    </div>
+                    <div class="piso"></div>
+                    <div class="estado">
+                        <h2 id="estadoTxt">Sistema en espera</h2><span id="estadoSub">di «Encender»</span>
+                    </div>
+                </div>
+                <div class="btns">
+                    <button id="btnIniciar" onclick="iniciarEscucha()">🎙 Activar micrófono</button>
+                    <button id="btnDetener" class="ghost" onclick="detenerEscucha()" disabled>■ Detener</button>
+                </div>
+            </div>
+
+            <div class="col">
+                <div class="card">
+                    <div class="label"><span>Dispositivos</span><b id="ultimo">último: —</b></div>
+                    <div class="devs">
+                        <div class="dev" id="devLuz">
+                            <div class="ico">💡</div><b id="luzTxt">Luz apagada</b><small>luz principal</small>
+                        </div>
+                        <div class="dev" id="devAlarma">
+                            <div class="ico">🚨</div><b id="alarmaTxt">Alarma inactiva</b><small>modo alerta</small>
+                        </div>
+                        <div class="dev">
+                            <div class="n" id="totalCmd">0</div><small>comandos ejecutados</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="label"><span>Probabilidades</span><b id="latencia">-- clases</b></div>
+                    <div id="probabilidades"></div>
+                </div>
+
+                <div class="card">
+                    <div class="label"><span>Espectrograma en vivo</span><b>~1 s de audio</b></div>
+                    <canvas id="espectro" width="600" height="140"></canvas>
+                </div>
+            </div>
+
+            <div class="card hist">
+                <div class="label"><span>Historial de comandos</span><b id="conteo">🟡 0 · 🔵 0 · 🔴 0</b></div>
+                <div id="historial">
+                    <div class="vacio">Activa el micrófono y di «Encender», «Apagar» o «Alerta».</div>
+                </div>
+            </div>
+        </section>
+
+        <footer>Todo se procesa en tu navegador · ningún audio sale de tu PC</footer>
+    </main>
+
+    <!-- Librerías de TensorFlow.js y Speech Commands (mismas versiones que la guía) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"></script>
+    <script>
+        // speech-commands necesita la URL absoluta del modelo
+        const URL_MODELO = new URL("./my_audio_model/", window.location.href).href;
+        const UMBRAL = 0.80;
+        const COLORES = { encender: "#FFC94D", apagar: "#7C8DB5", alerta: "#E5394B", ruido: "#C9BCB0" };
+
+        let recognizer = null, clases = [], ultimoComando = "", sirena = null;
+        const contador = { encender: 0, apagar: 0, alerta: 0 };
+        const $ = (id) => document.getElementById(id);
+
+        const tipoDe = (c) => {
+            c = c.toLowerCase();
+            if (c.includes("encender")) return "encender";
+            if (c.includes("apagar")) return "apagar";
+            if (c.includes("alerta")) return "alerta";
+            return "ruido";
+        };
+        const nombreVisible = (c) => (c === "_background_noise_" ? "Ruido de fondo" : c);
+
+        // ---------- Modelo ----------
+        async function crearModelo() {
+            const rec = speechCommands.create("BROWSER_FFT", undefined, URL_MODELO + "model.json", URL_MODELO + "metadata.json");
+            await rec.ensureModelLoaded();
+            return rec;
+        }
+
+        function construirBarras() {
+            $("probabilidades").innerHTML = clases.map((c, i) => `
+      <div class="prob" id="pr-${i}" style="--c:${COLORES[tipoDe(c)]}">
+        <div><span>${nombreVisible(c)}</span><span id="pv-${i}">0.0%</span></div>
+        <div class="bar"><i id="pb-${i}"></i></div>
+      </div>`).join("");
+            $("latencia").textContent = `${clases.length} clases`;
+        }
+
+        // ---------- Escucha ----------
+        async function iniciarEscucha() {
+            $("btnIniciar").disabled = true;
+            estado("Cargando modelo…", "my_audio_model/");
+            try {
+                if (!recognizer) {
+                    recognizer = await crearModelo();
+                    clases = recognizer.wordLabels();
+                    construirBarras();
+                }
+                await recognizer.listen(alEscuchar, {
+                    includeSpectrogram: true,
+                    probabilityThreshold: 0.75,
+                    invokeCallbackOnNoiseAndUnknown: true,
+                    overlapFactor: 0.50
+                });
+                $("btnDetener").disabled = false;
+                $("micPill").classList.add("on");
+                $("micTxt").textContent = "ESCUCHANDO";
+                if (!ultimoComando) estado("Escuchando comandos…", "di «Encender», «Apagar» o «Alerta»");
+            } catch (err) {
+                console.error(err);
+                $("btnIniciar").disabled = false;
+                estado("Error al iniciar", !recognizer ? "no se encontró my_audio_model/ (usa Live Server)" : "permite el micrófono");
+            }
+        }
+
+        async function detenerEscucha() {
+            if (recognizer && recognizer.isListening()) await recognizer.stopListening();
+            detenerSirena();
+            $("btnIniciar").disabled = false;
+            $("btnDetener").disabled = true;
+            $("micPill").classList.remove("on");
+            $("micTxt").textContent = "MICRÓFONO APAGADO";
+            estado("Micrófono detenido", "el último estado de la sala se mantiene");
+        }
+
+        async function alEscuchar(result) {
+            const scores = result.scores;
+            let mejor = 0;
+            scores.forEach((s, i) => {
+                $(`pb-${i}`).style.width = `${(s * 100).toFixed(1)}%`;
+                $(`pv-${i}`).textContent = `${(s * 100).toFixed(1)}%`;
+                if (s > scores[mejor]) mejor = i;
+            });
+            document.querySelectorAll(".prob").forEach((el, i) => el.classList.toggle("lead", i === mejor));
+            if (result.spectrogram) dibujarEspectro(result.spectrogram);
+
+            // Ejecutar acción solo si supera 80 % y es distinto al último comando
+            const comando = tipoDe(clases[mejor]);
+            const confianza = scores[mejor];
+            if (comando !== "ruido" && confianza >= UMBRAL && comando !== ultimoComando) {
+                ejecutarAccion(comando, (confianza * 100).toFixed(0));
+            }
+        }
+
+        // ---------- Acciones ----------
+        function ejecutarAccion(comando, pct) {
+            const room = $("room");
+            detenerSirena();
+            document.body.classList.remove("modo-alerta");
+            $("devLuz").className = "dev"; $("devAlarma").className = "dev";
+
+            if (comando === "encender") {
+                room.className = "room on";
+                $("devLuz").classList.add("on"); $("luzTxt").textContent = "Luz encendida";
+                $("alarmaTxt").textContent = "Alarma inactiva";
+                estado("Luz principal: ENCENDIDA", `comando «Encender» · ${pct} %`);
+            } else if (comando === "apagar") {
+                room.className = "room";
+                $("luzTxt").textContent = "Luz apagada"; $("alarmaTxt").textContent = "Alarma inactiva";
+                estado("Luz principal: APAGADA", `comando «Apagar» · ${pct} %`);
+            } else if (comando === "alerta") {
+                room.className = "room alerta";
+                document.body.classList.add("modo-alerta");
+                $("devAlarma").classList.add("alerta"); $("alarmaTxt").textContent = "¡Alarma activa!";
+                $("luzTxt").textContent = "Luz en alerta";
+                estado("¡MODO ALERTA ACTIVADO!", `di «Apagar» para desactivar · ${pct} %`);
+                iniciarSirena();
+            }
+            ultimoComando = comando;
+            contador[comando]++;
+            $("ultimo").textContent = `último: ${comando}`;
+            $("totalCmd").textContent = contador.encender + contador.apagar + contador.alerta;
+            $("conteo").textContent = `🟡 ${contador.encender} · 🔵 ${contador.apagar} · 🔴 ${contador.alerta}`;
+            registrarHistorial(comando, pct);
+        }
+
+        function estado(titulo, sub) { $("estadoTxt").textContent = titulo; $("estadoSub").textContent = sub; }
+
+        function registrarHistorial(comando, pct) {
+            const h = $("historial");
+            h.querySelector(".vacio")?.remove();
+            const hora = new Date().toLocaleTimeString("es-PE", { hour12: false });
+            const d = document.createElement("div");
+            d.className = comando;
+            d.innerHTML = `<span class="t">[${hora}]</span>Comando detectado: ${comando.toUpperCase()} (${pct} %)`;
+            h.appendChild(d);
+            h.scrollTop = h.scrollHeight;
+        }
+
+        // ---------- Sirena (Web Audio) ----------
+        function iniciarSirena() {
+            try {
+                const ac = new (window.AudioContext || window.webkitAudioContext)();
+                const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+                o.type = "sine"; o.frequency.value = 740;
+                lfo.frequency.value = 2; lg.gain.value = 180;            // sube y baja el tono 2 veces por segundo
+                lfo.connect(lg); lg.connect(o.frequency);
+                g.gain.value = 0.06; o.connect(g); g.connect(ac.destination);
+                o.start(); lfo.start();
+                sirena = { ac, timer: setTimeout(detenerSirena, 2500) }; // suena 2,5 s
+            } catch (e) { /* sin audio: solo alerta visual */ }
+        }
+        function detenerSirena() {
+            if (!sirena) return;
+            clearTimeout(sirena.timer);
+            sirena.ac.close();
+            sirena = null;
+        }
+
+        // ---------- Espectrograma ----------
+        function dibujarEspectro(spec) {
+            const cv = $("espectro"), ctx = cv.getContext("2d");
+            const f = spec.frameSize, frames = spec.data.length / f;
+            let min = Infinity, max = -Infinity;
+            for (const v of spec.data) if (isFinite(v)) { if (v < min) min = v; if (v > max) max = v; }
+            const w = cv.width / frames, h = cv.height / f;
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            for (let t = 0; t < frames; t++) {
+                for (let y = 0; y < f; y++) {
+                    const v = (spec.data[t * f + y] - min) / (max - min || 1);
+                    ctx.fillStyle = `rgba(194, 90, 114, ${Math.pow(v, 2.2).toFixed(3)})`;
+                    ctx.fillRect(t * w, cv.height - (y + 1) * h, w + 0.5, h + 0.5);
+                }
+            }
+        }
+
+        // Barras por defecto antes de cargar el modelo
+        clases = ["_background_noise_", "Encender", "Apagar", "Alerta"];
+        construirBarras();
+        clases = [];
+    </script>
+</body>
+
+</html>
